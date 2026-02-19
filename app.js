@@ -6,13 +6,30 @@ const { errorHandler, notFound } = require('./middleware/errorHandler');
 
 const app = express();
 
-// CORS configuration
+// =====================
+// CORS FIX
+// =====================
+
+const allowedOrigins = [
+  'http://localhost:5173',
+  process.env.CLIENT_URL
+];
+
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
-  credentials: true
+  origin: function (origin, callback) {
+    if (!origin) return callback(null, true);
+    return callback(null, true); // allow all temporarily
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
+app.options('*', cors());
+
+// =====================
 // Body parser
+// =====================
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -21,10 +38,11 @@ if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 }
 
-// API routes
+// =====================
+// Routes
+// =====================
 app.use('/api', routes);
 
-// Root route
 app.get('/', (req, res) => {
   res.json({
     success: true,
@@ -33,7 +51,9 @@ app.get('/', (req, res) => {
   });
 });
 
+// =====================
 // Error handling
+// =====================
 app.use(notFound);
 app.use(errorHandler);
 
